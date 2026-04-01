@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{{ label }} 排班{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center mb-3">
+  <a href="/history" class="text-muted text-decoration-none me-2" style="font-size:1.3rem">‹</a>
+  <div>
+    <h5 class="fw-bold mb-0">排班详情</h5>
+    <div class="text-muted" style="font-size:.85rem">{{ label }}</div>
+  </div>
+</div>
+
+<div class="card">
+  {% if not has_data %}
+    <div class="card-body text-center py-5 text-muted">这周还没有生成排班</div>
+  {% else %}
+    <div class="card-body p-0">
+      <table class="table table-borderless mb-0 align-middle">
+        <tbody>
+        {% for d in range(7) %}
+          {% set day_data = grid[d] %}
+          {% set date_obj = dates[d] %}
+          {% if d < 5 %}
+            {% for stype, color in [('morning','#6366f1'), ('afternoon','#f59e0b')] %}
+              <tr style="{{ 'border-top:2px solid #f0f0f0' if loop.first and d > 0 else '' }}">
+                {% if loop.first %}
+                  <td rowspan="2" class="border-end text-center align-middle" style="width:70px;padding:12px 0">
+                    <div class="fw-bold" style="font-size:.95rem">{{ days_cn[d] }}</div>
+                    <div class="text-muted" style="font-size:.75rem">{{ date_obj.strftime('%m/%d') }}</div>
+                  </td>
+                {% endif %}
+                <td style="width:52px;padding:10px 4px;white-space:nowrap">
+                  <span class="badge-shift text-white" style="background:{{ color }}">{{ shift_cn[stype] }}</span>
+                </td>
+                <td style="padding:8px 12px">
+                  {% if day_data[stype] %}
+                    {% for p in day_data[stype] %}
+                      <span class="chip">{{ p.name }}<span class="role">{{ p.role }}</span></span>
+                    {% endfor %}
+                  {% else %}
+                    <span class="empty">未安排</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr style="{{ 'border-top:2px solid #f0f0f0' if d > 0 else '' }}">
+              <td class="border-end text-center align-middle" style="width:70px;padding:12px 0">
+                <div class="fw-bold" style="font-size:.95rem">{{ days_cn[d] }}</div>
+                <div class="text-muted" style="font-size:.75rem">{{ date_obj.strftime('%m/%d') }}</div>
+              </td>
+              <td style="width:52px;padding:10px 4px;white-space:nowrap">
+                <span class="badge-shift text-white" style="background:#10b981">全天</span>
+              </td>
+              <td style="padding:8px 12px">
+                {% if day_data.fullday %}
+                  {% for p in day_data.fullday %}
+                    <span class="chip">{{ p.name }}<span class="role">{{ p.role }}</span></span>
+                  {% endfor %}
+                {% else %}
+                  <span class="empty">未安排</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endif %}
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -119,6 +119,48 @@ def index():
     )
 
 
+# ── 历史排班 ──────────────────────────────────────────────────────────────────
+
+@app.route('/history')
+def history():
+    with get_db() as db:
+        weeks = db.execute(
+            'SELECT week_start, COUNT(*) as cnt '
+            'FROM schedule_entries GROUP BY week_start ORDER BY week_start DESC'
+        ).fetchall()
+    history_list = []
+    for w in weeks:
+        mon = date.fromisoformat(w['week_start'])
+        history_list.append({
+            'week_start': w['week_start'],
+            'label': week_label(mon),
+            'cnt': w['cnt'],
+            'is_current': mon == this_monday(),
+        })
+    return render_template('history.html', history=history_list)
+
+
+@app.route('/schedule/<week_start>')
+def schedule_view(week_start):
+    try:
+        mon = date.fromisoformat(week_start)
+    except ValueError:
+        return redirect(url_for('history'))
+    with get_db() as db:
+        rows = db.execute(
+            'SELECT se.day, se.shift_type, se.role, e.name '
+            'FROM schedule_entries se JOIN employees e ON se.employee_id=e.id '
+            'WHERE se.week_start=? ORDER BY se.day, se.shift_type', (week_start,)
+        ).fetchall()
+    return render_template('schedule_detail.html',
+        mon=mon, label=week_label(mon),
+        grid=build_grid(rows),
+        days_cn=DAYS_CN, shift_cn=SHIFT_CN,
+        dates=[mon + timedelta(days=i) for i in range(7)],
+        has_data=len(rows) > 0,
+    )
+
+
 # ── 提交申请 ──────────────────────────────────────────────────────────────────
 
 @app.route('/submit', methods=['POST'])
