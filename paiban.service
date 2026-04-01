@@ -1,0 +1,13 @@
+[Unit]
+Description=排班系统
+After=network.target
+
+[Service]
+WorkingDirectory=/root/paiban
+ExecStart=/usr/local/bin/gunicorn -w 4 -b 0.0.0.0:5001 app:app
+Restart=always
+RestartSec=5
+Environment=SECRET_KEY=请替换成一个随机字符串
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% block title %}管理 - 排班系统{% endblock %}
+
+{% block content %}
+
+{# ── 生成排班 ── #}
+<div class="card mb-4">
+  <div class="card-header d-flex align-items-center justify-content-between">
+    <span>🗓 生成下周排班</span>
+    <small class="text-muted fw-normal">{{ nxt_label }}</small>
+  </div>
+  <div class="card-body">
+    <p class="text-muted mb-3" style="font-size:.9rem">
+      已收到 <strong>{{ reqs|length }}</strong> 份申请。点击下方按钮自动生成排班，可多次生成覆盖。
+    </p>
+    <form method="POST" action="/admin/generate">
+      <input type="hidden" name="week_start" value="{{ nxt.isoformat() }}">
+      <button type="submit" class="btn text-white fw-bold px-5"
+              style="background:var(--brand);border-radius:20px;font-size:1rem;padding:10px 32px">
+        ⚡ 一键生成排班
+      </button>
+    </form>
+  </div>
+</div>
+
+{# ── 已提交申请详情 ── #}
+{% if reqs %}
+<div class="card mb-4">
+  <div class="card-header">📋 下周申请详情</div>
+  <div class="card-body p-0">
+    <table class="table table-hover mb-0" style="font-size:.9rem">
+      <thead style="background:#f8fafc">
+        <tr>
+          <th class="px-4 py-3">姓名</th>
+          <th>休息日</th>
+          <th>首选岗位</th>
+          <th>备注</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reqs %}
+        <tr>
+          <td class="px-4 fw-bold">{{ r.name }}</td>
+          <td>
+            {% if r.days_off_names %}
+              {% for d in r.days_off_names %}<span style="background:#fef3c7;color:#92400e;border-radius:8px;padding:2px 8px;font-size:.78rem;margin-right:3px">{{ d }}</span>{% endfor %}
+            {% else %}
+              <span class="text-muted">无</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if r.preferred_role %}
+              <span style="background:#eef2ff;color:#4f46e5;border-radius:8px;padding:2px 8px;font-size:.78rem">{{ r.preferred_role }}</span>
+            {% else %}
+              <span class="text-muted">无偏好</span>
+            {% endif %}
+          </td>
+          <td class="text-muted">{{ r.notes or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{# ── 人员管理 ── #}
+<div class="card mb-4">
+  <div class="card-header d-flex align-items-center justify-content-between">
+    <span>👥 人员管理</span>
+    <button class="btn btn-sm text-white" style="background:var(--brand);border-radius:12px"
+            data-bs-toggle="collapse" data-bs-target="#addForm">＋ 添加员工</button>
+  </div>
+
+  {# 添加员工表单 #}
+  <div class="collapse" id="addForm">
+    <div class="card-body border-bottom" style="background:#f8fafc">
+      <form method="POST" action="/admin/employee/add">
+        <div class="row g-3 align-items-end">
+          <div class="col-12 col-md-3">
+            <label class="form-label fw-bold mb-1" style="font-size:.85rem">姓名</label>
+            <input type="text" name="name" class="form-control" placeholder="输入姓名" required>
+          </div>
+          <div class="col-12 col-md-7">
+            <label class="form-label fw-bold mb-1" style="font-size:.85rem">可承担的岗位</label>
+            <div class="d-flex flex-wrap gap-2">
+              {% for r in roles %}
+                <label class="d-flex align-items-center gap-1" style="cursor:pointer;font-size:.88rem">
+                  <input type="checkbox" name="roles" value="{{ r }}" style="accent-color:var(--brand)"> {{ r }}
+                </label>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="col-12 col-md-2">
+            <button type="submit" class="btn btn-success w-100">添加</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {# 员工列表 #}
+  <div class="card-body p-0">
+    <table class="table table-hover mb-0" style="font-size:.9rem">
+      <thead style="background:#f8fafc">
+        <tr>
+          <th class="px-4 py-3">姓名</th>
+          <th>可承担岗位</th>
+          <th>状态</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in employees %}
+        <tr>
+          <td class="px-4 fw-bold align-middle">{{ e.name }}</td>
+          <td class="align-middle">
+            {% if e.roles_list %}
+              {% for r in e.roles_list %}
+                <span style="background:#eef2ff;color:#4f46e5;border-radius:8px;padding:2px 8px;font-size:.78rem;margin-right:3px">{{ r }}</span>
+              {% endfor %}
+            {% else %}
+              <span class="text-muted" style="font-size:.85rem">未设置</span>
+            {% endif %}
+          </td>
+          <td class="align-middle">
+            <span class="badge rounded-pill {{ 'bg-success' if e.active else 'bg-secondary' }}">
+              {{ '在职' if e.active else '停用' }}
+            </span>
+          </td>
+          <td class="align-middle">
+            <button class="btn btn-sm btn-outline-secondary" style="border-radius:10px"
+                    data-bs-toggle="modal" data-bs-target="#editModal{{ e.id }}">编辑</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{# ── 班次配置 ── #}
+<div class="card mb-4">
+  <div class="card-header">⚙️ 班次配置</div>
+  <div class="card-body">
+    <form method="POST" action="/admin/config/update">
+      <div class="row g-3">
+        <div class="col-6 col-md-3">
+          <label class="form-label" style="font-size:.85rem;font-weight:600">早班人数/天</label>
+          <input type="number" name="people_per_morning" value="{{ config.people_per_morning }}"
+                 min="1" max="10" class="form-control text-center">
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="form-label" style="font-size:.85rem;font-weight:600">晚班人数/天</label>
+          <input type="number" name="people_per_afternoon" value="{{ config.people_per_afternoon }}"
+                 min="1" max="10" class="form-control text-center">
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="form-label" style="font-size:.85rem;font-weight:600">周末值班人数</label>
+          <input type="number" name="people_per_weekend" value="{{ config.people_per_weekend }}"
+                 min="1" max="5" class="form-control text-center">
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="form-label" style="font-size:.85rem;font-weight:600">每班最少策划</label>
+          <input type="number" name="min_planning_per_day" value="{{ config.min_planning_per_day }}"
+                 min="0" max="5" class="form-control text-center">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-outline-secondary mt-3" style="border-radius:12px">保存配置</button>
+    </form>
+  </div>
+</div>
+
+{# ── 编辑员工弹窗 ── #}
+{% for e in employees %}
+<div class="modal fade" id="editModal{{ e.id }}" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius:16px;border:none">
+      <div class="modal-header border-0">
+        <h5 class="modal-title fw-bold">编辑员工 · {{ e.name }}</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="/admin/employee/{{ e.id }}/update">
+        <div class="modal-body px-4">
+          <div class="mb-3">
+            <label class="form-label fw-bold">姓名</label>
+            <input type="text" name="name" value="{{ e.name }}" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-bold">可承担岗位</label>
+            <div class="d-flex flex-wrap gap-3 mt-1">
+              {% for r in roles %}
+                <label class="d-flex align-items-center gap-1" style="cursor:pointer">
+                  <input type="checkbox" name="roles" value="{{ r }}"
+                         style="accent-color:var(--brand);width:16px;height:16px"
+                         {{ 'checked' if r in e.roles_list else '' }}>
+                  {{ r }}
+                </label>
+              {% endfor %}
+            </div>
+          </div>
+          <div>
+            <label class="d-flex align-items-center gap-2" style="cursor:pointer">
+              <input type="checkbox" name="active" value="1" {{ 'checked' if e.active else '' }}
+                     style="accent-color:var(--brand);width:18px;height:18px">
+              <span class="fw-bold">在职（取消勾选则停用）</span>
+            </label>
+          </div>
+        </div>
+        <div class="modal-footer border-0 px-4 pb-4">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+          <button type="submit" class="btn text-white fw-bold px-4"
+                  style="background:var(--brand);border-radius:12px">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+{% endblock %}
