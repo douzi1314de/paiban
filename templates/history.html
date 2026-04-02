@@ -2,41 +2,45 @@
 {% block title %}历史排班{% endblock %}
 
 {% block content %}
-<h5 class="fw-bold mb-3">历史排班</h5>
+<div style="padding:40px 0 32px">
+  <div style="font-size:.72rem;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:10px">Archive</div>
+  <h1 style="font-size:2.6rem;font-weight:900;color:var(--blue);letter-spacing:-1px;line-height:1;margin:0">历史排班</h1>
+</div>
 
 {% if history %}
 <div class="card">
-  <div class="card-body p-0">
-    <table class="table table-hover mb-0" style="font-size:.9rem">
-      <thead style="background:#f8fafc">
-        <tr>
-          <th class="px-4 py-3">周次</th>
-          <th>安排天数</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for w in history %}
-        <tr>
-          <td class="px-4 align-middle fw-bold">
-            {{ w.label }}
-            {% if w.is_current %}
-            <span class="badge bg-primary ms-2" style="font-size:.7rem">本周</span>
-            {% endif %}
-          </td>
-          <td class="align-middle text-muted">{{ w.cnt }} 天</td>
-          <td class="align-middle">
-            <a href="/schedule/{{ w.week_start }}" class="btn btn-sm btn-outline-secondary" style="border-radius:10px">查看</a>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+  <table class="table mb-0">
+    <thead style="background:var(--blue-bg)">
+      <tr>
+        <th style="padding:12px 24px;font-size:.68rem;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);border:none">周次</th>
+        <th style="padding:12px 16px;font-size:.68rem;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);border:none">安排天数</th>
+        <th style="border:none"></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for w in history %}
+      <tr style="border-top:1px solid var(--blue-bg)">
+        <td style="padding:14px 24px;font-weight:800;vertical-align:middle">
+          {{ w.label }}
+          {% if w.is_current %}
+          <span style="font-size:.65rem;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;
+                       color:var(--blue);background:var(--blue-bg);border-radius:3px;
+                       padding:2px 8px;margin-left:10px">本周</span>
+          {% endif %}
+        </td>
+        <td style="padding:14px 16px;color:var(--muted);font-weight:600;vertical-align:middle">{{ w.cnt }} 天</td>
+        <td style="padding:14px 16px;vertical-align:middle;text-align:right">
+          <a href="/schedule/{{ w.week_start }}" class="btn-ghost"
+             style="text-decoration:none;display:inline-block;padding:6px 16px;font-size:.7rem">查看</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
 </div>
 {% else %}
 <div class="card">
-  <div class="card-body text-muted text-center py-5">暂无历史排班记录</div>
+  <div style="padding:60px 24px;text-align:center;color:var(--muted);font-size:.9rem">暂无历史排班记录</div>
 </div>
 {% endif %}
 {% endblock %}

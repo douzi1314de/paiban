@@ -3,137 +3,135 @@
 
 {% block content %}
 
-{# ── 截止提示 ── #}
-{% if deadline_passed %}
-<div class="alert" style="background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:10px" role="alert">
-  <strong>提交截止：</strong>本周四（{{ deadline.strftime('%m/%d') }}）申请窗口已关闭，请等待管理员生成排班。
+{# ── 页头大字 ── #}
+<div style="padding: 40px 0 32px">
+  <div style="font-size:.72rem;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:10px">
+    {{ cur_label }}
+  </div>
+  <h1 style="font-size:3rem;font-weight:900;color:var(--blue);letter-spacing:-1px;line-height:1;margin:0">
+    本周排班
+  </h1>
 </div>
-{% else %}
-<div class="alert" style="background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;border-radius:10px" role="alert">
-  <strong>截止时间：</strong>{{ deadline.strftime('%m月%d日') }}（周四）前提交下周申请，还剩 <strong>{{ days_left }}</strong> 天。
-</div>
-{% endif %}
 
-{# ── 本周排班 ── #}
-<div class="d-flex align-items-center justify-content-between mb-3 mt-2">
-  <div>
-    <h5 class="mb-0 fw-bold">本周排班</h5>
-    <div class="text-muted" style="font-size:.85rem">{{ cur_label }}</div>
+{# ── 截止提示条 ── #}
+<div style="display:flex;align-items:center;justify-content:space-between;
+            border:1px solid var(--line);border-radius:6px;background:var(--white);
+            padding:14px 24px;margin-bottom:28px">
+  <div style="font-size:.8rem;font-weight:700;letter-spacing:.5px">
+    {% if deadline_passed %}
+      <span style="color:#c0392b">截止 {{ deadline.strftime('%m月%d日') }}（周四）</span>
+      · 申请窗口已关闭
+    {% else %}
+      申请截止 <span style="color:var(--blue)">{{ deadline.strftime('%m月%d日') }}（周四）</span>
+      · 还剩 <strong>{{ days_left }}</strong> 天
+    {% endif %}
   </div>
   {% if not deadline_passed %}
-  <button class="btn text-white fw-bold px-4" style="background:var(--brand);border-radius:20px"
-          data-bs-toggle="modal" data-bs-target="#requestModal">
+  <button class="btn-brand" data-bs-toggle="modal" data-bs-target="#requestModal"
+          style="padding:9px 24px;font-size:.72rem">
     ＋ 提交下周申请
   </button>
-  {% else %}
-  <span class="badge rounded-pill bg-secondary px-3 py-2" style="font-size:.85rem">申请已截止</span>
   {% endif %}
 </div>
 
+{# ── 本周排班表 ── #}
 <div class="card mb-4">
-  <div class="card-body p-0">
-    <table class="table table-borderless mb-0">
-      <tbody>
-        {% for d in range(7) %}
-        {% set date_obj = cur_mon + timedelta(days=d) %}
-        {% set person = cur_schedule.get(d) %}
-        {# 检查这天是否有冲突 #}
-        {% set day_conflict = cur_conflicts | selectattr('day', 'equalto', d) | list %}
-        <tr class="duty-row" style="{{ 'border-top:1px solid #f4f4f4' if d > 0 else '' }}">
-          <td class="day-cell">
-            <div class="day-label">{{ days_cn[d] }}</div>
-            <div class="day-date">{{ date_obj.strftime('%m/%d') }}</div>
-          </td>
-          <td>
-            {% if person %}
-              <span class="person-chip">
-                {{ person.name }}
-                {% if day_conflict %}<span class="two-day-badge" style="background:#dc2626">冲突</span>{% endif %}
-              </span>
-            {% elif day_conflict %}
-              <span class="conflict-pill">{{ day_conflict[0].message }}</span>
-            {% else %}
-              <span class="empty-slot">未安排</span>
-            {% endif %}
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+  <table class="table table-borderless mb-0">
+    <tbody>
+      {% for d in range(7) %}
+      {% set date_obj = cur_mon + timedelta(days=d) %}
+      {% set person = cur_schedule.get(d) %}
+      {% set day_conflict = cur_conflicts | selectattr('day', 'equalto', d) | list %}
+      <tr class="duty-row">
+        <td class="day-cell">
+          <div class="day-label">{{ days_cn[d] }}</div>
+          <div class="day-date">{{ date_obj.strftime('%m/%d') }}</div>
+        </td>
+        <td>
+          {% if person %}
+            <span class="person-chip">
+              {{ person.name }}
+              {% if day_conflict %}<span class="two-day-badge" style="background:rgba(192,57,43,.8)">冲突</span>{% endif %}
+            </span>
+          {% elif day_conflict %}
+            <span class="conflict-pill">{{ day_conflict[0].message }}</span>
+          {% else %}
+            <span class="empty-slot">未安排</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
 </div>
 
 {# ── 下周申请进度 ── #}
+<div style="font-size:.72rem;font-weight:800;letter-spacing:3px;text-transform:uppercase;
+            color:var(--muted);margin:36px 0 14px">
+  下周申请 · {{ nxt_label }}
+  <span style="margin-left:12px;color:var(--blue)">{{ nxt_reqs|length }} / {{ total_emp }}</span>
+</div>
+
 <div class="card mb-4">
-  <div class="card-header d-flex align-items-center justify-content-between">
-    <span>下周申请进度 <small class="text-muted fw-normal">{{ nxt_label }}</small></span>
-    <span class="badge rounded-pill text-white" style="background:var(--brand)">
-      {{ nxt_reqs|length }} / {{ total_emp }} 人已提交
-    </span>
-  </div>
-  <div class="card-body" style="padding:16px 20px">
+  <div class="card-body" style="padding:20px 24px">
     {% if nxt_reqs %}
-    <div class="d-flex flex-wrap gap-2">
+    <div class="d-flex flex-wrap gap-3">
       {% for r in nxt_reqs %}
-      <div class="card" style="border:1px solid #e2e8f0!important;border-radius:10px;min-width:130px;flex:1;max-width:190px;box-shadow:none">
-        <div class="card-body p-3">
-          <div class="fw-bold mb-1" style="font-size:.9rem">{{ r.name }}</div>
-          {% if r.days_off_names %}
-          <div style="font-size:.75rem;color:#64748b">休息：{{ r.days_off_names | join(' ') }}</div>
-          {% else %}
-          <div style="font-size:.75rem;color:#94a3b8">无休息申请</div>
-          {% endif %}
-          {% if r.notes %}
-          <div style="font-size:.75rem;color:#94a3b8;margin-top:2px">{{ r.notes }}</div>
-          {% endif %}
-        </div>
+      <div style="border:1px solid var(--line);border-radius:6px;padding:14px 18px;min-width:130px;flex:1;max-width:180px;background:var(--white)">
+        <div style="font-weight:800;font-size:.9rem;margin-bottom:5px">{{ r.name }}</div>
+        {% if r.days_off_names %}
+        <div style="font-size:.75rem;color:var(--muted)">休息：{{ r.days_off_names | join(' · ') }}</div>
+        {% else %}
+        <div style="font-size:.75rem;color:var(--line)">无申请</div>
+        {% endif %}
+        {% if r.notes %}
+        <div style="font-size:.72rem;color:var(--muted);margin-top:4px">{{ r.notes }}</div>
+        {% endif %}
       </div>
       {% endfor %}
     </div>
     {% else %}
-    <p class="text-muted mb-0" style="font-size:.9rem">暂无人提交，快去提交吧！</p>
+    <p style="color:var(--muted);font-size:.88rem;margin:0">暂无人提交，快去提交吧！</p>
     {% endif %}
   </div>
 </div>
 
-{# ── 下周排班预览（已生成时） ── #}
+{# ── 下周排班预览 ── #}
 {% if nxt_schedule %}
+<div style="font-size:.72rem;font-weight:800;letter-spacing:3px;text-transform:uppercase;
+            color:var(--muted);margin:36px 0 14px">
+  下周排班预览
+  <span style="margin-left:12px;{{ 'color:#c0392b' if nxt_conflicts else 'color:#16a34a' }}">
+    {{ nxt_conflicts|length ~ ' 个冲突' if nxt_conflicts else '无冲突' }}
+  </span>
+</div>
+
 <div class="card mb-4">
-  <div class="card-header d-flex align-items-center justify-content-between">
-    <span>下周排班预览 <small class="text-muted fw-normal">{{ nxt_label }}</small></span>
-    {% if nxt_conflicts %}
-    <span class="badge rounded-pill bg-warning text-dark">{{ nxt_conflicts|length }} 个冲突</span>
-    {% else %}
-    <span class="badge rounded-pill bg-success">无冲突</span>
-    {% endif %}
-  </div>
-  <div class="card-body p-0">
-    <table class="table table-borderless mb-0">
-      <tbody>
-        {% for d in range(7) %}
-        {% set date_obj = nxt_mon + timedelta(days=d) %}
-        {% set name = nxt_schedule.get(d) %}
-        {% set day_conflict = nxt_conflicts | selectattr('day', 'equalto', d) | list %}
-        <tr class="duty-row" style="{{ 'border-top:1px solid #f4f4f4' if d > 0 else '' }}">
-          <td class="day-cell">
-            <div class="day-label">{{ days_cn[d] }}</div>
-            <div class="day-date">{{ date_obj.strftime('%m/%d') }}</div>
-          </td>
-          <td>
-            {% if name %}
-              <span class="person-chip" style="{{ 'background:#fef2f2;color:#dc2626' if day_conflict else '' }}">
-                {{ name }}
-                {% if day_conflict %}<span class="two-day-badge" style="background:#dc2626">冲突</span>{% endif %}
-              </span>
-            {% else %}
-              <span class="empty-slot">未安排</span>
-            {% endif %}
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+  <table class="table table-borderless mb-0">
+    <tbody>
+      {% for d in range(7) %}
+      {% set date_obj = nxt_mon + timedelta(days=d) %}
+      {% set name = nxt_schedule.get(d) %}
+      {% set day_conflict = nxt_conflicts | selectattr('day', 'equalto', d) | list %}
+      <tr class="duty-row">
+        <td class="day-cell">
+          <div class="day-label">{{ days_cn[d] }}</div>
+          <div class="day-date">{{ date_obj.strftime('%m/%d') }}</div>
+        </td>
+        <td>
+          {% if name %}
+            <span class="person-chip" style="{{ 'background:#c0392b' if day_conflict else '' }}">
+              {{ name }}
+              {% if day_conflict %}<span class="two-day-badge">冲突</span>{% endif %}
+            </span>
+          {% else %}
+            <span class="empty-slot">未安排</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
 </div>
 {% endif %}
 
@@ -141,18 +139,22 @@
 {# ── 申请弹窗 ── #}
 <div class="modal fade" id="requestModal" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content" style="border-radius:16px;border:none">
-      <div class="modal-header border-0 pb-0">
-        <h5 class="modal-title fw-bold">提交下周排班申请</h5>
+    <div class="modal-content" style="border-radius:8px;border:1px solid var(--line)">
+      <div class="modal-header" style="border-bottom:1px solid var(--line);padding:20px 28px 16px">
+        <div>
+          <div style="font-size:.68rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:4px">{{ nxt_label }}</div>
+          <h5 class="modal-title fw-bold" style="font-size:1.15rem;color:var(--ink)">提交下周排班申请</h5>
+        </div>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <form method="POST" action="/submit">
-        <div class="modal-body px-4">
+        <div class="modal-body" style="padding:24px 28px">
           <input type="hidden" name="week_start" value="{{ nxt_mon.isoformat() }}">
 
           <div class="mb-4">
-            <label class="form-label fw-bold">我是</label>
-            <select name="employee_id" class="form-select form-select-lg" required>
+            <label style="font-size:.72rem;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:8px">我是</label>
+            <select name="employee_id" class="form-select" required
+                    style="border:1.5px solid var(--line);border-radius:4px;font-weight:700;color:var(--ink)">
               <option value="">— 选择你的名字 —</option>
               {% for e in employees %}
               <option value="{{ e.id }}">{{ e.name }}</option>
@@ -161,28 +163,26 @@
           </div>
 
           <div class="mb-4">
-            <label class="form-label fw-bold">下周哪几天不方便？</label>
-            <p class="text-muted mb-2" style="font-size:.82rem">不选就是全周都可以</p>
-            <div class="d-flex flex-wrap gap-2 mt-1">
+            <label style="font-size:.72rem;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:8px">下周不方便哪几天？</label>
+            <div class="d-flex flex-wrap gap-2">
               {% for i in range(7) %}
-              <label class="d-flex align-items-center gap-1" style="cursor:pointer">
-                <input type="checkbox" name="days_off" value="{{ i }}"
-                       style="width:18px;height:18px;accent-color:var(--brand)">
-                <span style="font-size:.92rem">{{ days_cn[i] }}</span>
+              <label style="cursor:pointer">
+                <input type="checkbox" name="days_off" value="{{ i }}" class="day-chk" style="display:none">
+                <span class="day-toggle">{{ days_cn[i] }}</span>
               </label>
               {% endfor %}
             </div>
           </div>
 
-          <div class="mb-2">
-            <label class="form-label fw-bold">备注 <span class="text-muted fw-normal">(可选)</span></label>
-            <textarea name="notes" class="form-control" rows="2" placeholder="特殊情况说明…"></textarea>
+          <div>
+            <label style="font-size:.72rem;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:8px">备注（可选）</label>
+            <textarea name="notes" class="form-control" rows="2" placeholder="特殊情况说明…"
+                      style="border:1.5px solid var(--line);border-radius:4px;font-size:.9rem"></textarea>
           </div>
         </div>
-        <div class="modal-footer border-0 pt-0 px-4 pb-4">
-          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
-          <button type="submit" class="btn text-white fw-bold px-5"
-                  style="background:var(--brand);border-radius:20px">提交</button>
+        <div class="modal-footer" style="border-top:1px solid var(--line);padding:16px 28px;gap:10px">
+          <button type="button" class="btn-ghost" data-bs-dismiss="modal">取消</button>
+          <button type="submit" class="btn-brand">提交申请</button>
         </div>
       </form>
     </div>
@@ -192,7 +192,23 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
-// 需要 timedelta in template
-</script>
+<style>
+.day-toggle {
+  display: inline-block;
+  border: 1.5px solid var(--line);
+  border-radius: 4px;
+  padding: 6px 14px;
+  font-size: .82rem;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+  transition: all .12s;
+  user-select: none;
+}
+.day-chk:checked + .day-toggle {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+</style>
 {% endblock %}

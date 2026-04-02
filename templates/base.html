@@ -6,58 +6,188 @@
   <title>{% block title %}排班系统{% endblock %}</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <style>
-    :root { --brand: #4f46e5; --brand-light: #eef2ff; }
-    body { background: #f7f8fc; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+    :root {
+      --blue:   #1a3bdb;
+      --blue-bg:#e8edf6;
+      --white:  #ffffff;
+      --ink:    #0a1540;
+      --muted:  #7a8aaa;
+      --line:   #cdd5e4;
+    }
 
+    * { box-sizing: border-box; }
+    body {
+      background: var(--blue-bg);
+      color: var(--ink);
+      font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ── 导航 ─────────────────────────────────────── */
     .topbar {
-      background: var(--brand); padding: 14px 24px;
-      display: flex; align-items: center; justify-content: space-between;
+      background: var(--blue-bg);
+      border-bottom: 1px solid var(--line);
+      padding: 0 40px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
     }
-    .topbar-title { color: #fff; font-size: 1.1rem; font-weight: 700; letter-spacing: 1px; }
-    .topbar a { color: rgba(255,255,255,.8); text-decoration: none; font-size: .9rem; margin-left: 20px; }
-    .topbar a:hover { color: #fff; }
+    .topbar-title {
+      color: var(--blue);
+      font-size: .82rem;
+      font-weight: 800;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+    .topbar-nav a {
+      color: var(--ink);
+      text-decoration: none;
+      font-size: .78rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-left: 32px;
+      opacity: .65;
+      transition: opacity .15s;
+    }
+    .topbar-nav a:hover { opacity: 1; color: var(--blue); }
 
-    .card { border: none; border-radius: 14px; box-shadow: 0 2px 12px rgba(0,0,0,.06); }
-    .card-header {
-      background: transparent; border-bottom: 1px solid #f0f0f0;
-      padding: 16px 20px; font-weight: 700; font-size: 1rem;
+    /* ── 卡片 ─────────────────────────────────────── */
+    .card {
+      background: var(--white);
+      border: 1px solid var(--line) !important;
+      border-radius: 6px;
+      box-shadow: none;
     }
-    .duty-row td { padding: 11px 16px; vertical-align: middle; }
-    .day-cell { width: 72px; text-align: center; border-right: 1px solid #f0f0f0; }
-    .day-label { font-weight: 700; font-size: .95rem; }
-    .day-date  { font-size: .72rem; color: #94a3b8; }
+    .card-header {
+      background: transparent;
+      border-bottom: 1px solid var(--line);
+      padding: 14px 24px;
+      font-size: .72rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* ── 排班行 ───────────────────────────────────── */
+    .duty-row td { padding: 14px 20px; vertical-align: middle; }
+    .duty-row + .duty-row { border-top: 1px solid var(--blue-bg); }
+    .day-cell {
+      width: 80px;
+      text-align: center;
+      border-right: 1px solid var(--line);
+    }
+    .day-label {
+      font-weight: 900;
+      font-size: 1.05rem;
+      color: var(--blue);
+      letter-spacing: .5px;
+    }
+    .day-date { font-size: .68rem; color: var(--muted); margin-top: 1px; }
+
+    /* ── 人员芯片 ─────────────────────────────────── */
     .person-chip {
-      display: inline-flex; align-items: center; gap: 6px;
-      background: var(--brand-light); color: var(--brand);
-      border-radius: 20px; padding: 5px 14px; font-size: .88rem; font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--blue);
+      color: #fff;
+      border-radius: 4px;
+      padding: 6px 18px;
+      font-size: .88rem;
+      font-weight: 700;
+      letter-spacing: .3px;
     }
     .two-day-badge {
-      font-size: .68rem; background: var(--brand); color: #fff;
-      border-radius: 10px; padding: 1px 6px; white-space: nowrap;
+      font-size: .62rem;
+      background: rgba(255,255,255,.22);
+      border-radius: 3px;
+      padding: 2px 6px;
+      white-space: nowrap;
+      letter-spacing: .5px;
+      text-transform: uppercase;
     }
-    .empty-slot { color: #c0c0c0; font-size: .85rem; }
+
+    /* ── 冲突 / 空 ───────────────────────────────── */
+    .empty-slot { color: var(--muted); font-size: .85rem; }
     .conflict-pill {
-      display: inline-block; background: #fef2f2; color: #dc2626;
-      border: 1px solid #fecaca; border-radius: 8px; padding: 3px 10px; font-size: .8rem;
+      display: inline-block;
+      background: #fff0f0;
+      color: #c0392b;
+      border: 1px solid #f5c6c6;
+      border-radius: 4px;
+      padding: 4px 12px;
+      font-size: .8rem;
+      font-weight: 600;
     }
-    .alert { border-radius: 10px; }
-    footer { text-align: center; color: #c0c0c0; font-size: .8rem; padding: 30px 0 20px; }
+
+    /* ── 按钮 ─────────────────────────────────────── */
+    .btn-brand {
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      font-weight: 800;
+      font-size: .78rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      padding: 12px 32px;
+      cursor: pointer;
+      transition: opacity .15s;
+    }
+    .btn-brand:hover { opacity: .88; color: #fff; }
+    .btn-ghost {
+      background: transparent;
+      color: var(--ink);
+      border: 1.5px solid var(--line);
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: .78rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 10px 24px;
+      cursor: pointer;
+      transition: border-color .15s, color .15s;
+    }
+    .btn-ghost:hover { border-color: var(--blue); color: var(--blue); }
+
+    /* ── alert ───────────────────────────────────── */
+    .alert {
+      border-radius: 6px;
+      font-size: .88rem;
+      font-weight: 600;
+    }
+    .alert-success { background: #f0fff6; border-color: #b7ebd1; color: #166534; }
+    .alert-warning { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+    .alert-danger  { background: #fff0f0; border-color: #fecaca; color: #991b1b; }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: .72rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 40px 0 24px;
+    }
   </style>
 </head>
 <body>
+
 <div class="topbar">
   <div class="topbar-title">排班系统</div>
-  <div>
+  <nav class="topbar-nav">
     <a href="/">本周</a>
     <a href="/history">历史</a>
     <a href="/admin">管理</a>
-  </div>
+  </nav>
 </div>
 
-<div class="container py-4" style="max-width:860px">
+<div class="container py-4" style="max-width:900px">
   {% with msgs = get_flashed_messages(with_categories=true) %}
     {% if msgs %}{% for cat, msg in msgs %}
-      <div class="alert alert-{{ cat }} alert-dismissible fade show" role="alert">
+      <div class="alert alert-{{ cat }} alert-dismissible fade show mb-3" role="alert">
         {{ msg }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
       </div>
     {% endfor %}{% endif %}
