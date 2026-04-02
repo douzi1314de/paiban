@@ -371,6 +371,76 @@ def update_employee(eid):
     return redirect(url_for('admin'))
 
 
+# ── 录入/编辑任意一周排班 ─────────────────────────────────────────────────────
+
+@app.route('/admin/edit-week')
+def edit_week():
+    """手动录入/编辑任意一周的排班（用于补录历史数据）"""
+    week_start = request.args.get('week')
+    if not week_start:
+        # 默认上一周
+        week_start = (this_monday() - timedelta(weeks=1)).isoformat()
+    try:
+        mon = date.fromisoformat(week_start)
+    except ValueError:
+        mon = this_monday() - timedelta(weeks=1)
+        week_start = mon.isoformat()
+
+    with get_db() as db:
+        employees = db.execute('SELECT * FROM employees WHERE active=1 ORDER BY name').fetchall()
+        rows = db.execute(
+            'SELECT ds.day, e.id as emp_id, e.name '
+            'FROM duty_schedule ds '
+            'JOIN employees e ON ds.employee_id=e.id '
+            'WHERE ds.week_start=? ORDER BY ds.day',
+            (week_start,)
+        ).fetchall()
+    existing = {r['day']: dict(r) for r in rows}
+
+    # 生成最近16周供选择
+    today_mon = this_monday()
+    week_options = []
+    for i in range(1, 17):
+        m = today_mon - timedelta(weeks=i)
+        week_options.append({'value': m.isoformat(), 'label': week_label(m)})
+
+    return render_template('edit_week.html',
+        week_start=week_start,
+        mon=mon,
+        label=week_label(mon),
+        employees=employees,
+        existing=existing,
+        days_cn=DAYS_CN,
+        dates=[mon + timedelta(days=i) for i in range(7)],
+        week_options=week_options,
+    )
+
+
+@app.route('/admin/edit-week/save', methods=['POST'])
+def save_week():
+    """保存手动录入的排班"""
+    week_start = request.form.get('week_start')
+    try:
+        date.fromisoformat(week_start)
+    except (ValueError, TypeError):
+        flash('日期格式错误', 'danger')
+        return redirect(url_for('edit_week'))
+
+    with get_db() as db:
+        db.execute('DELETE FROM duty_schedule WHERE week_start=?', (week_start,))
+        for d in range(7):
+            eid_raw = request.form.get(f'day_{d}') or None
+            eid = int(eid_raw) if eid_raw else None
+            if eid:
+                db.execute(
+                    'INSERT INTO duty_schedule (week_start, day, employee_id) VALUES (?,?,?)',
+                    (week_start, d, eid)
+                )
+        db.commit()
+    flash(f'{week_label(date.fromisoformat(week_start))} 排班已保存', 'success')
+    return redirect(url_for('edit_week', week=week_start))
+
+
 # ── 历史排班 ──────────────────────────────────────────────────────────────────
 
 @app.route('/history')

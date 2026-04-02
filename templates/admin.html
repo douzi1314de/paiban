@@ -3,6 +3,12 @@
 
 {% block content %}
 
+{# ── 快捷入口 ── #}
+<div class="d-flex gap-2 mb-4">
+  <a href="/history" class="btn btn-outline-secondary" style="border-radius:12px">查看历史排班</a>
+  <a href="/admin/edit-week" class="btn btn-outline-secondary" style="border-radius:12px">录入历史排班</a>
+</div>
+
 {# ── 生成下周排班 ── #}
 <div class="card mb-4">
   <div class="card-header d-flex align-items-center justify-content-between">

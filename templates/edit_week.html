@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}录入历史排班{% endblock %}
+
+{% block content %}
+
+<div class="d-flex align-items-center gap-3 mb-4">
+  <a href="/admin" class="btn btn-sm btn-outline-secondary" style="border-radius:10px">← 返回管理</a>
+  <h5 class="mb-0 fw-bold">录入历史排班</h5>
+</div>
+
+{# ── 选择周次 ── #}
+<div class="card mb-4">
+  <div class="card-header">选择要录入的周次</div>
+  <div class="card-body">
+    <form method="GET" action="/admin/edit-week" class="d-flex gap-3 align-items-end flex-wrap">
+      <div>
+        <label class="form-label fw-bold mb-1" style="font-size:.85rem">选择周次</label>
+        <select name="week" class="form-select" style="min-width:220px" onchange="this.form.submit()">
+          {% for opt in week_options %}
+          <option value="{{ opt.value }}" {{ 'selected' if opt.value == week_start }}>{{ opt.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="form-label fw-bold mb-1" style="font-size:.85rem">或手动输入周一日期</label>
+        <div class="d-flex gap-2">
+          <input type="date" name="week" class="form-control" value="{{ week_start }}" style="width:160px">
+          <button type="submit" class="btn btn-outline-secondary" style="border-radius:10px">切换</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+{# ── 录入表单 ── #}
+<div class="card">
+  <div class="card-header">{{ label }} · 每天值班安排</div>
+  <form method="POST" action="/admin/edit-week/save">
+    <input type="hidden" name="week_start" value="{{ week_start }}">
+    <div class="card-body p-0">
+      <table class="table table-borderless mb-0">
+        <tbody>
+          {% for d in range(7) %}
+          {% set date_obj = dates[d] %}
+          {% set cur = existing.get(d) %}
+          <tr class="duty-row" style="{{ 'border-top:1px solid #f4f4f4' if d > 0 else '' }}">
+            <td class="day-cell">
+              <div class="day-label">{{ days_cn[d] }}</div>
+              <div class="day-date">{{ date_obj.strftime('%m/%d') }}</div>
+            </td>
+            <td>
+              <select name="day_{{ d }}" class="form-select" style="max-width:200px;border-radius:10px">
+                <option value="">— 无 / 未安排 —</option>
+                {% for e in employees %}
+                <option value="{{ e.id }}" {{ 'selected' if cur and cur.emp_id == e.id }}>
+                  {{ e.name }}
+                </option>
+                {% endfor %}
+              </select>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="card-body border-top d-flex gap-3 align-items-center">
+      <button type="submit" class="btn text-white fw-bold px-5"
+              style="background:var(--brand);border-radius:20px">保存这周排班</button>
+      <span class="text-muted" style="font-size:.85rem">保存后数据将用于公平排班计算</span>
+    </div>
+  </form>
+</div>
+
+{# ── 快速批量提示 ── #}
+<div class="card mt-4" style="border:1px solid #e2e8f0!important;box-shadow:none">
+  <div class="card-body py-3 px-4" style="font-size:.85rem;color:#64748b">
+    <strong>提示：</strong>依次选择最近几周的周次，把以前的排班记录填入即可。
+    系统会用这些历史数据来决定下次谁上两天班（优先安排近期工作最少的人）。
+  </div>
+</div>
+
+{% endblock %}
