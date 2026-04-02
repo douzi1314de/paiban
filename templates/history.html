@@ -2,34 +2,41 @@
 {% block title %}历史排班{% endblock %}
 
 {% block content %}
-<h5 class="fw-bold mb-3">历史排班记录</h5>
+<h5 class="fw-bold mb-3">历史排班</h5>
 
 {% if history %}
-  <div class="card">
-    <div class="card-body p-0">
-      {% for w in history %}
-        <a href="/schedule/{{ w.week_start }}"
-           class="d-flex align-items-center justify-content-between px-4 py-3 text-decoration-none text-dark"
-           style="{{ 'background:#f0f4ff;' if w.is_current else '' }}border-bottom:1px solid #f0f0f0">
-          <div>
-            <div class="fw-bold" style="font-size:.95rem">
-              {{ w.label }}
-              {% if w.is_current %}
-                <span style="background:#4f46e5;color:#fff;font-size:.7rem;border-radius:10px;padding:1px 8px;margin-left:6px">本周</span>
-              {% endif %}
-            </div>
-            <div class="text-muted" style="font-size:.8rem">共 {{ w.cnt }} 条排班</div>
-          </div>
-          <span style="color:#c0c0c0;font-size:1.2rem">›</span>
-        </a>
-      {% endfor %}
-    </div>
+<div class="card">
+  <div class="card-body p-0">
+    <table class="table table-hover mb-0" style="font-size:.9rem">
+      <thead style="background:#f8fafc">
+        <tr>
+          <th class="px-4 py-3">周次</th>
+          <th>安排天数</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for w in history %}
+        <tr>
+          <td class="px-4 align-middle fw-bold">
+            {{ w.label }}
+            {% if w.is_current %}
+            <span class="badge bg-primary ms-2" style="font-size:.7rem">本周</span>
+            {% endif %}
+          </td>
+          <td class="align-middle text-muted">{{ w.cnt }} 天</td>
+          <td class="align-middle">
+            <a href="/schedule/{{ w.week_start }}" class="btn btn-sm btn-outline-secondary" style="border-radius:10px">查看</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
   </div>
+</div>
 {% else %}
-  <div class="card">
-    <div class="card-body text-center py-5 text-muted">
-      还没有任何排班记录，去管理页生成第一份排班吧
-    </div>
-  </div>
+<div class="card">
+  <div class="card-body text-muted text-center py-5">暂无历史排班记录</div>
+</div>
 {% endif %}
 {% endblock %}

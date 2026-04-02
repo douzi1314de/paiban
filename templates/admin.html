@@ -3,59 +3,107 @@
 
 {% block content %}
 
-{# ── 生成排班 ── #}
+{# ── 生成下周排班 ── #}
 <div class="card mb-4">
   <div class="card-header d-flex align-items-center justify-content-between">
-    <span>🗓 生成下周排班</span>
+    <span>生成下周排班</span>
     <small class="text-muted fw-normal">{{ nxt_label }}</small>
   </div>
   <div class="card-body">
     <p class="text-muted mb-3" style="font-size:.9rem">
-      已收到 <strong>{{ reqs|length }}</strong> 份申请。点击下方按钮自动生成排班，可多次生成覆盖。
+      已收到 <strong>{{ reqs|length }}</strong> / <strong>{{ total_emp }}</strong> 份申请。
+      系统将参考近3周历史，自动分配最公平的排班，有1人上两天。
     </p>
     <form method="POST" action="/admin/generate">
       <input type="hidden" name="week_start" value="{{ nxt.isoformat() }}">
-      <button type="submit" class="btn text-white fw-bold px-5"
-              style="background:var(--brand);border-radius:20px;font-size:1rem;padding:10px 32px">
-        ⚡ 一键生成排班
+      <button type="submit" class="btn text-white fw-bold"
+              style="background:var(--brand);border-radius:20px;padding:10px 32px;font-size:1rem">
+        一键生成排班
       </button>
     </form>
   </div>
 </div>
 
-{# ── 已提交申请详情 ── #}
-{% if reqs %}
+{# ── 冲突 & 建议 ── #}
+{% if conflicts %}
+<div class="card mb-4" style="border:1px solid #fecaca!important">
+  <div class="card-header" style="color:#dc2626;border-bottom-color:#fecaca">
+    发现 {{ conflicts|length }} 个冲突
+  </div>
+  <div class="card-body py-3 px-4">
+    {% for c in conflicts %}
+    <div class="d-flex align-items-start gap-2 mb-2">
+      <span style="color:#dc2626;font-size:1rem;margin-top:1px">✕</span>
+      <div style="font-size:.9rem">{{ c.message }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% if suggestions %}
+<div class="card mb-4" style="border:1px solid #bfdbfe!important">
+  <div class="card-header" style="color:#1d4ed8;border-bottom-color:#bfdbfe">
+    排班建议
+  </div>
+  <div class="card-body py-3 px-4">
+    {% for s in suggestions %}
+    <div class="d-flex align-items-start gap-2 mb-1">
+      <span style="color:#2563eb">→</span>
+      <div style="font-size:.9rem">{{ s }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{# ── 下周排班（已生成，可手动调整） ── #}
+{% if nxt_schedule %}
 <div class="card mb-4">
-  <div class="card-header">📋 下周申请详情</div>
+  <div class="card-header d-flex align-items-center justify-content-between">
+    <span>下周排班 <small class="text-muted fw-normal">{{ nxt_label }}</small></span>
+    <small class="text-muted fw-normal">可逐天手动修改</small>
+  </div>
   <div class="card-body p-0">
-    <table class="table table-hover mb-0" style="font-size:.9rem">
-      <thead style="background:#f8fafc">
-        <tr>
-          <th class="px-4 py-3">姓名</th>
-          <th>休息日</th>
-          <th>首选岗位</th>
-          <th>备注</th>
-        </tr>
-      </thead>
+    <table class="table table-borderless mb-0">
       <tbody>
-        {% for r in reqs %}
-        <tr>
-          <td class="px-4 fw-bold">{{ r.name }}</td>
-          <td>
-            {% if r.days_off_names %}
-              {% for d in r.days_off_names %}<span style="background:#fef3c7;color:#92400e;border-radius:8px;padding:2px 8px;font-size:.78rem;margin-right:3px">{{ d }}</span>{% endfor %}
-            {% else %}
-              <span class="text-muted">无</span>
-            {% endif %}
+        {% for d in range(7) %}
+        {% set date_obj = nxt + timedelta(days=d) %}
+        {% set slot = nxt_schedule.get(d) %}
+        {% set day_conflict = conflicts | selectattr('day', 'equalto', d) | list %}
+        <tr class="duty-row" style="{{ 'border-top:1px solid #f4f4f4' if d > 0 else '' }}">
+          <td class="day-cell">
+            <div class="day-label">{{ days_cn[d] }}</div>
+            <div class="day-date">{{ date_obj.strftime('%m/%d') }}</div>
           </td>
           <td>
-            {% if r.preferred_role %}
-              <span style="background:#eef2ff;color:#4f46e5;border-radius:8px;padding:2px 8px;font-size:.78rem">{{ r.preferred_role }}</span>
+            {% if slot %}
+              <span class="person-chip" style="{{ 'background:#fef2f2;color:#dc2626' if day_conflict else '' }}">
+                {{ slot.name }}
+                {% if nxt_counts.get(slot.emp_id, 0) >= 2 %}
+                  <span class="two-day-badge">两天</span>
+                {% endif %}
+                {% if day_conflict %}
+                  <span class="two-day-badge" style="background:#dc2626">冲突</span>
+                {% endif %}
+              </span>
             {% else %}
-              <span class="text-muted">无偏好</span>
+              <span class="empty-slot">未安排</span>
             {% endif %}
           </td>
-          <td class="text-muted">{{ r.notes or '—' }}</td>
+          <td style="width:220px">
+            <form method="POST" action="/admin/override" class="d-flex gap-2 align-items-center">
+              <input type="hidden" name="week_start" value="{{ nxt.isoformat() }}">
+              <input type="hidden" name="day" value="{{ d }}">
+              <select name="employee_id" class="form-select form-select-sm" style="border-radius:10px">
+                <option value="">— 清除 —</option>
+                {% for e in employees %}
+                <option value="{{ e.id }}" {{ 'selected' if slot and slot.emp_id == e.id }}>{{ e.name }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-sm btn-outline-secondary" style="border-radius:10px;white-space:nowrap">保存</button>
+            </form>
+          </td>
         </tr>
         {% endfor %}
       </tbody>
@@ -64,34 +112,113 @@
 </div>
 {% endif %}
 
+{# ── 申请详情 ── #}
+{% if reqs %}
+<div class="card mb-4">
+  <div class="card-header">已提交申请</div>
+  <div class="card-body p-0">
+    <table class="table table-hover mb-0" style="font-size:.88rem">
+      <thead style="background:#f8fafc">
+        <tr>
+          <th class="px-4 py-3" style="width:100px">姓名</th>
+          <th>不方便的天</th>
+          <th>备注</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reqs %}
+        <tr>
+          <td class="px-4 fw-bold align-middle">{{ r.name }}</td>
+          <td class="align-middle">
+            {% if r.days_off_names %}
+              {% for d in r.days_off_names %}
+              <span style="background:#fef3c7;color:#92400e;border-radius:8px;padding:2px 8px;font-size:.78rem;margin-right:3px">{{ d }}</span>
+              {% endfor %}
+            {% else %}
+              <span class="text-muted">无</span>
+            {% endif %}
+          </td>
+          <td class="text-muted align-middle">{{ r.notes or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{# ── 公平统计（近3周 + 本周 + 下周预览）── #}
+<div class="card mb-4">
+  <div class="card-header">近期工作天数统计 <small class="text-muted fw-normal">（近3周历史 · 公平排班依据）</small></div>
+  <div class="card-body p-0">
+    <table class="table table-hover mb-0" style="font-size:.88rem">
+      <thead style="background:#f8fafc">
+        <tr>
+          <th class="px-4 py-3" style="width:100px">姓名</th>
+          <th>近3周</th>
+          <th>本周</th>
+          <th>下周（预计）</th>
+          <th>合计</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% set max_total = namespace(v=0) %}
+        {% set min_total = namespace(v=999) %}
+        {% for e in employees %}
+          {% set total = past_counts.get(e.id, 0) + cur_counts.get(e.id, 0) + nxt_counts.get(e.id, 0) %}
+          {% if total > max_total.v %}{% set max_total.v = total %}{% endif %}
+          {% if total < min_total.v %}{% set min_total.v = total %}{% endif %}
+        {% endfor %}
+
+        {% for e in employees %}
+        {% set past = past_counts.get(e.id, 0) %}
+        {% set cur  = cur_counts.get(e.id, 0) %}
+        {% set nxt_c = nxt_counts.get(e.id, 0) %}
+        {% set total = past + cur + nxt_c %}
+        <tr>
+          <td class="px-4 fw-bold align-middle">{{ e.name }}</td>
+          <td class="align-middle">
+            <span style="font-size:.95rem">{{ past }}</span> 天
+          </td>
+          <td class="align-middle">
+            {% if cur > 0 %}
+            <span style="background:#eef2ff;color:#4f46e5;border-radius:8px;padding:2px 10px">{{ cur }} 天</span>
+            {% else %}<span class="text-muted">—</span>{% endif %}
+          </td>
+          <td class="align-middle">
+            {% if nxt_c > 0 %}
+            <span style="background:#f0fdf4;color:#166534;border-radius:8px;padding:2px 10px">{{ nxt_c }} 天</span>
+            {% else %}<span class="text-muted">—</span>{% endif %}
+          </td>
+          <td class="align-middle fw-bold">
+            <span style="color:{{ '#dc2626' if total == max_total.v and max_total.v > min_total.v else ('#16a34a' if total == min_total.v and max_total.v > min_total.v else 'inherit') }}">
+              {{ total }} 天
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
 {# ── 人员管理 ── #}
 <div class="card mb-4">
   <div class="card-header d-flex align-items-center justify-content-between">
-    <span>👥 人员管理</span>
+    <span>人员管理</span>
     <button class="btn btn-sm text-white" style="background:var(--brand);border-radius:12px"
-            data-bs-toggle="collapse" data-bs-target="#addForm">＋ 添加员工</button>
+            data-bs-toggle="collapse" data-bs-target="#addForm">＋ 添加</button>
   </div>
 
-  {# 添加员工表单 #}
   <div class="collapse" id="addForm">
     <div class="card-body border-bottom" style="background:#f8fafc">
       <form method="POST" action="/admin/employee/add">
         <div class="row g-3 align-items-end">
-          <div class="col-12 col-md-3">
+          <div class="col-12 col-md-8">
             <label class="form-label fw-bold mb-1" style="font-size:.85rem">姓名</label>
             <input type="text" name="name" class="form-control" placeholder="输入姓名" required>
           </div>
-          <div class="col-12 col-md-7">
-            <label class="form-label fw-bold mb-1" style="font-size:.85rem">可承担的岗位</label>
-            <div class="d-flex flex-wrap gap-2">
-              {% for r in roles %}
-                <label class="d-flex align-items-center gap-1" style="cursor:pointer;font-size:.88rem">
-                  <input type="checkbox" name="roles" value="{{ r }}" style="accent-color:var(--brand)"> {{ r }}
-                </label>
-              {% endfor %}
-            </div>
-          </div>
-          <div class="col-12 col-md-2">
+          <div class="col-12 col-md-4">
             <button type="submit" class="btn btn-success w-100">添加</button>
           </div>
         </div>
@@ -99,30 +226,19 @@
     </div>
   </div>
 
-  {# 员工列表 #}
   <div class="card-body p-0">
-    <table class="table table-hover mb-0" style="font-size:.9rem">
+    <table class="table table-hover mb-0" style="font-size:.88rem">
       <thead style="background:#f8fafc">
         <tr>
           <th class="px-4 py-3">姓名</th>
-          <th>可承担岗位</th>
           <th>状态</th>
           <th></th>
         </tr>
       </thead>
       <tbody>
-        {% for e in employees %}
+        {% for e in all_employees %}
         <tr>
           <td class="px-4 fw-bold align-middle">{{ e.name }}</td>
-          <td class="align-middle">
-            {% if e.roles_list %}
-              {% for r in e.roles_list %}
-                <span style="background:#eef2ff;color:#4f46e5;border-radius:8px;padding:2px 8px;font-size:.78rem;margin-right:3px">{{ r }}</span>
-              {% endfor %}
-            {% else %}
-              <span class="text-muted" style="font-size:.85rem">未设置</span>
-            {% endif %}
-          </td>
           <td class="align-middle">
             <span class="badge rounded-pill {{ 'bg-success' if e.active else 'bg-secondary' }}">
               {{ '在职' if e.active else '停用' }}
@@ -139,45 +255,13 @@
   </div>
 </div>
 
-{# ── 班次配置 ── #}
-<div class="card mb-4">
-  <div class="card-header">⚙️ 班次配置</div>
-  <div class="card-body">
-    <form method="POST" action="/admin/config/update">
-      <div class="row g-3">
-        <div class="col-6 col-md-3">
-          <label class="form-label" style="font-size:.85rem;font-weight:600">早班人数/天</label>
-          <input type="number" name="people_per_morning" value="{{ config.people_per_morning }}"
-                 min="1" max="10" class="form-control text-center">
-        </div>
-        <div class="col-6 col-md-3">
-          <label class="form-label" style="font-size:.85rem;font-weight:600">晚班人数/天</label>
-          <input type="number" name="people_per_afternoon" value="{{ config.people_per_afternoon }}"
-                 min="1" max="10" class="form-control text-center">
-        </div>
-        <div class="col-6 col-md-3">
-          <label class="form-label" style="font-size:.85rem;font-weight:600">周末值班人数</label>
-          <input type="number" name="people_per_weekend" value="{{ config.people_per_weekend }}"
-                 min="1" max="5" class="form-control text-center">
-        </div>
-        <div class="col-6 col-md-3">
-          <label class="form-label" style="font-size:.85rem;font-weight:600">每班最少策划</label>
-          <input type="number" name="min_planning_per_day" value="{{ config.min_planning_per_day }}"
-                 min="0" max="5" class="form-control text-center">
-        </div>
-      </div>
-      <button type="submit" class="btn btn-outline-secondary mt-3" style="border-radius:12px">保存配置</button>
-    </form>
-  </div>
-</div>
-
-{# ── 编辑员工弹窗 ── #}
-{% for e in employees %}
+{# ── 编辑弹窗 ── #}
+{% for e in all_employees %}
 <div class="modal fade" id="editModal{{ e.id }}" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content" style="border-radius:16px;border:none">
       <div class="modal-header border-0">
-        <h5 class="modal-title fw-bold">编辑员工 · {{ e.name }}</h5>
+        <h5 class="modal-title fw-bold">编辑 · {{ e.name }}</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <form method="POST" action="/admin/employee/{{ e.id }}/update">
@@ -186,26 +270,11 @@
             <label class="form-label fw-bold">姓名</label>
             <input type="text" name="name" value="{{ e.name }}" class="form-control" required>
           </div>
-          <div class="mb-3">
-            <label class="form-label fw-bold">可承担岗位</label>
-            <div class="d-flex flex-wrap gap-3 mt-1">
-              {% for r in roles %}
-                <label class="d-flex align-items-center gap-1" style="cursor:pointer">
-                  <input type="checkbox" name="roles" value="{{ r }}"
-                         style="accent-color:var(--brand);width:16px;height:16px"
-                         {{ 'checked' if r in e.roles_list else '' }}>
-                  {{ r }}
-                </label>
-              {% endfor %}
-            </div>
-          </div>
-          <div>
-            <label class="d-flex align-items-center gap-2" style="cursor:pointer">
-              <input type="checkbox" name="active" value="1" {{ 'checked' if e.active else '' }}
-                     style="accent-color:var(--brand);width:18px;height:18px">
-              <span class="fw-bold">在职（取消勾选则停用）</span>
-            </label>
-          </div>
+          <label class="d-flex align-items-center gap-2" style="cursor:pointer">
+            <input type="checkbox" name="active" value="1" {{ 'checked' if e.active else '' }}
+                   style="accent-color:var(--brand);width:18px;height:18px">
+            <span class="fw-bold">在职（取消则停用）</span>
+          </label>
         </div>
         <div class="modal-footer border-0 px-4 pb-4">
           <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>

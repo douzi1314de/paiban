@@ -6,42 +6,47 @@
   <title>{% block title %}排班系统{% endblock %}</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <style>
-    :root {
-      --brand: #4f46e5;
-      --brand-light: #eef2ff;
-    }
+    :root { --brand: #4f46e5; --brand-light: #eef2ff; }
     body { background: #f7f8fc; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+
     .topbar {
-      background: var(--brand);
-      padding: 14px 24px;
+      background: var(--brand); padding: 14px 24px;
       display: flex; align-items: center; justify-content: space-between;
     }
     .topbar-title { color: #fff; font-size: 1.1rem; font-weight: 700; letter-spacing: 1px; }
     .topbar a { color: rgba(255,255,255,.8); text-decoration: none; font-size: .9rem; margin-left: 20px; }
     .topbar a:hover { color: #fff; }
+
     .card { border: none; border-radius: 14px; box-shadow: 0 2px 12px rgba(0,0,0,.06); }
-    .card-header { background: transparent; border-bottom: 1px solid #f0f0f0;
-                   padding: 16px 20px; font-weight: 700; font-size: 1rem; }
-    .badge-shift { padding: 4px 8px; border-radius: 20px; font-size: .75rem; font-weight: 600; white-space: nowrap; display: inline-block; }
-    .chip {
-      display: inline-flex; align-items: center; gap: 5px;
-      background: #fff; border: 1px solid #e2e8f0;
-      border-radius: 20px; padding: 4px 12px; font-size: .85rem; margin: 2px;
+    .card-header {
+      background: transparent; border-bottom: 1px solid #f0f0f0;
+      padding: 16px 20px; font-weight: 700; font-size: 1rem;
     }
-    .chip .role { font-size: .72rem; color: #6366f1; background: var(--brand-light);
-                  border-radius: 10px; padding: 1px 7px; }
-    .empty { color: #c0c0c0; font-size: .85rem; }
+    .duty-row td { padding: 11px 16px; vertical-align: middle; }
+    .day-cell { width: 72px; text-align: center; border-right: 1px solid #f0f0f0; }
     .day-label { font-weight: 700; font-size: .95rem; }
-    .week-date { font-size: .75rem; color: #94a3b8; }
-    .shift-col { width: 56px; text-align: center; }
+    .day-date  { font-size: .72rem; color: #94a3b8; }
+    .person-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--brand-light); color: var(--brand);
+      border-radius: 20px; padding: 5px 14px; font-size: .88rem; font-weight: 600;
+    }
+    .two-day-badge {
+      font-size: .68rem; background: var(--brand); color: #fff;
+      border-radius: 10px; padding: 1px 6px; white-space: nowrap;
+    }
+    .empty-slot { color: #c0c0c0; font-size: .85rem; }
+    .conflict-pill {
+      display: inline-block; background: #fef2f2; color: #dc2626;
+      border: 1px solid #fecaca; border-radius: 8px; padding: 3px 10px; font-size: .8rem;
+    }
     .alert { border-radius: 10px; }
     footer { text-align: center; color: #c0c0c0; font-size: .8rem; padding: 30px 0 20px; }
   </style>
 </head>
 <body>
-
 <div class="topbar">
-  <div class="topbar-title">📅 排班系统</div>
+  <div class="topbar-title">排班系统</div>
   <div>
     <a href="/">本周</a>
     <a href="/history">历史</a>
@@ -51,16 +56,12 @@
 
 <div class="container py-4" style="max-width:860px">
   {% with msgs = get_flashed_messages(with_categories=true) %}
-    {% if msgs %}
-      {% for cat, msg in msgs %}
-        <div class="alert alert-{{ cat }} alert-dismissible fade show" role="alert">
-          {{ msg }}
-          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-      {% endfor %}
-    {% endif %}
+    {% if msgs %}{% for cat, msg in msgs %}
+      <div class="alert alert-{{ cat }} alert-dismissible fade show" role="alert">
+        {{ msg }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    {% endfor %}{% endif %}
   {% endwith %}
-
   {% block content %}{% endblock %}
 </div>
 
