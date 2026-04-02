@@ -166,9 +166,10 @@
             <label style="font-size:.72rem;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:8px">下周不方便哪几天？</label>
             <div class="d-flex flex-wrap gap-2">
               {% for i in range(7) %}
+              {% set d = nxt_mon + timedelta(days=i) %}
               <label style="cursor:pointer">
                 <input type="checkbox" name="days_off" value="{{ i }}" class="day-chk" style="display:none">
-                <span class="day-toggle">{{ days_cn[i] }}</span>
+                <span class="day-toggle">{{ days_cn[i] }}<span style="font-weight:500;opacity:.75;font-size:.78rem">（{{ d.month }}.{{ d.day }}）</span></span>
               </label>
               {% endfor %}
             </div>

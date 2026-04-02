@@ -457,6 +457,79 @@ def save_week():
     return redirect(url_for('edit_week', week=week_start))
 
 
+# ── 导出 Excel ────────────────────────────────────────────────────────────────
+
+@app.route('/history/export')
+def export_history():
+    import io
+    import openpyxl
+    from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+    from flask import send_file
+
+    with get_db() as db:
+        weeks = db.execute(
+            'SELECT DISTINCT week_start FROM duty_schedule '
+            'WHERE employee_id IS NOT NULL ORDER BY week_start'
+        ).fetchall()
+
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = '历史排班'
+
+        # 样式
+        header_font   = Font(bold=True, color='FFFFFF', size=11)
+        header_fill   = PatternFill('solid', fgColor='1A3BDB')
+        center        = Alignment(horizontal='center', vertical='center')
+        thin          = Side(style='thin', color='CDD5E4')
+        border        = Border(left=thin, right=thin, top=thin, bottom=thin)
+
+        # 表头：周次 + 周一~周日
+        headers = ['周次', '周一', '周二', '周三', '周四', '周五', '周六', '周日']
+        for col, h in enumerate(headers, 1):
+            cell = ws.cell(row=1, column=col, value=h)
+            cell.font      = header_font
+            cell.fill      = header_fill
+            cell.alignment = center
+            cell.border    = border
+
+        # 数据行
+        for row_idx, w in enumerate(weeks, 2):
+            mon = date.fromisoformat(w['week_start'])
+            end = mon + timedelta(days=6)
+            label = f'{mon.month}.{mon.day}—{end.month}.{end.day}'
+
+            rows = db.execute(
+                'SELECT ds.day, e.name FROM duty_schedule ds '
+                'JOIN employees e ON ds.employee_id=e.id '
+                'WHERE ds.week_start=? ORDER BY ds.day',
+                (w['week_start'],)
+            ).fetchall()
+            schedule = {r['day']: r['name'] for r in rows}
+
+            row_data = [label] + [schedule.get(d, '') for d in range(7)]
+            for col, val in enumerate(row_data, 1):
+                cell = ws.cell(row=row_idx, column=col, value=val)
+                cell.alignment = center
+                cell.border    = border
+                if row_idx % 2 == 0:
+                    cell.fill = PatternFill('solid', fgColor='F0F4FF')
+
+        # 列宽
+        ws.column_dimensions['A'].width = 18
+        for col in 'BCDEFGH':
+            ws.column_dimensions[col].width = 12
+        ws.row_dimensions[1].height = 22
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    filename = f'排班历史_{date.today().isoformat()}.xlsx'
+    return send_file(buf,
+                     mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                     as_attachment=True,
+                     download_name=filename)
+
+
 # ── 历史排班 ──────────────────────────────────────────────────────────────────
 
 @app.route('/history')

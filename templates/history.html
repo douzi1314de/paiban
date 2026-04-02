@@ -2,9 +2,16 @@
 {% block title %}历史排班{% endblock %}
 
 {% block content %}
-<div style="padding:40px 0 32px">
-  <div style="font-size:.72rem;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:10px">Archive</div>
-  <h1 style="font-size:2.6rem;font-weight:900;color:var(--blue);letter-spacing:-1px;line-height:1;margin:0">历史排班</h1>
+<div style="padding:40px 0 32px;display:flex;align-items:flex-end;justify-content:space-between">
+  <div>
+    <div style="font-size:.72rem;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:10px">Archive</div>
+    <h1 style="font-size:2.6rem;font-weight:900;color:var(--blue);letter-spacing:-1px;line-height:1;margin:0">历史排班</h1>
+  </div>
+  {% if history %}
+  <a href="/history/export" class="btn-brand" style="text-decoration:none;display:inline-flex;align-items:center;gap:8px;padding:12px 28px">
+    ↓ 导出 Excel
+  </a>
+  {% endif %}
 </div>
 
 {% if history %}
