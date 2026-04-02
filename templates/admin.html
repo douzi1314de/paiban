@@ -51,10 +51,22 @@
       已收到 <strong style="color:var(--ink)">{{ reqs|length }}</strong> / <strong style="color:var(--ink)">{{ total_emp }}</strong> 份申请。
       系统参考近3周历史，自动决定谁上两天班。
     </p>
-    <form method="POST" action="/admin/generate">
-      <input type="hidden" name="week_start" value="{{ nxt.isoformat() }}">
-      <button type="submit" class="btn-brand">一键生成排班</button>
-    </form>
+    <div class="d-flex gap-3 align-items-center flex-wrap">
+      <form method="POST" action="/admin/generate">
+        <input type="hidden" name="week_start" value="{{ nxt.isoformat() }}">
+        <button type="submit" class="btn-brand">一键生成排班</button>
+      </form>
+      {% if nxt_schedule %}
+      <form method="POST" action="/admin/delete-schedule"
+            onsubmit="return confirm('确定删除下周排班结果？此操作不可恢复。')">
+        <input type="hidden" name="week_start" value="{{ nxt.isoformat() }}">
+        <button type="submit" class="btn-ghost"
+                style="padding:12px 24px;font-size:.72rem;border-color:#fecaca;color:#c0392b">
+          删除排班结果
+        </button>
+      </form>
+      {% endif %}
+    </div>
   </div>
 </div>
 

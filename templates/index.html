@@ -19,10 +19,10 @@
             padding:14px 24px;margin-bottom:28px">
   <div style="font-size:.8rem;font-weight:700;letter-spacing:.5px">
     {% if deadline_passed %}
-      <span style="color:#c0392b">截止 {{ deadline.strftime('%m月%d日') }}（周四）</span>
+      <span style="color:#c0392b">截止 {{ deadline.strftime('%m月%d日') }}（周五）12:00</span>
       · 申请窗口已关闭
     {% else %}
-      申请截止 <span style="color:var(--blue)">{{ deadline.strftime('%m月%d日') }}（周四）</span>
+      申请截止 <span style="color:var(--blue)">{{ deadline.strftime('%m月%d日') }}（周五）12:00</span>
       · 还剩 <strong>{{ days_left }}</strong> 天
     {% endif %}
   </div>

@@ -1,7 +1,7 @@
 import sqlite3
 import json
 import os
-from datetime import timedelta, date
+from datetime import timedelta, date, datetime, time as dtime
 from flask import Flask, render_template, request, redirect, url_for, flash
 from scheduler import generate_schedule, DAYS_CN
 
@@ -9,7 +9,8 @@ app = Flask(__name__)
 app.secret_key = os.environ.get('SECRET_KEY', 'paiban-secret-change-me')
 app.jinja_env.globals['timedelta'] = timedelta
 
-DEADLINE_WEEKDAY = 3   # 周四（0=周一），周四前收集下周申请
+DEADLINE_WEEKDAY = 4   # 周五（0=周一）
+DEADLINE_HOUR    = 12  # 12:00
 
 
 # ── 数据库 ────────────────────────────────────────────────────────────────────
@@ -73,9 +74,10 @@ def week_label(mon: date) -> str:
     return f'{mon.month}月{mon.day}日 – {end.month}月{end.day}日'
 
 
-def get_deadline() -> date:
-    """本周四：本周内收集下周申请的截止日"""
-    return this_monday() + timedelta(days=DEADLINE_WEEKDAY)
+def get_deadline() -> datetime:
+    """本周五12:00：本周内收集下周申请的截止时间"""
+    friday = this_monday() + timedelta(days=DEADLINE_WEEKDAY)
+    return datetime.combine(friday, dtime(DEADLINE_HOUR, 0))
 
 
 def get_past_weeks(db, n=3) -> list:
@@ -98,12 +100,13 @@ def get_past_weeks(db, n=3) -> list:
 
 @app.route('/')
 def index():
+    now      = datetime.now()
     today    = date.today()
     cur_mon  = this_monday()
     nxt_mon  = next_monday()
     deadline = get_deadline()
-    deadline_passed = today > deadline
-    days_left = max((deadline - today).days, 0)
+    deadline_passed = now > deadline
+    days_left = max((deadline.date() - today).days, 0)
 
     with get_db() as db:
         employees = db.execute(
@@ -150,7 +153,7 @@ def index():
         ).fetchone()
 
     return render_template('index.html',
-        today=today,
+        today=today, now=now,
         cur_mon=cur_mon, nxt_mon=nxt_mon,
         cur_label=week_label(cur_mon),
         nxt_label=week_label(nxt_mon),
@@ -342,6 +345,19 @@ def override_schedule():
     return redirect(url_for('admin'))
 
 
+# ── 删除排班 ──────────────────────────────────────────────────────────────────
+
+@app.route('/admin/delete-schedule', methods=['POST'])
+def delete_schedule():
+    week_start = request.form.get('week_start')
+    with get_db() as db:
+        db.execute('DELETE FROM duty_schedule WHERE week_start=?', (week_start,))
+        db.execute('DELETE FROM schedule_meta WHERE week_start=?', (week_start,))
+        db.commit()
+    flash('排班已删除', 'success')
+    return redirect(url_for('admin'))
+
+
 # ── 人员管理 ──────────────────────────────────────────────────────────────────
 
 @app.route('/admin/employee/add', methods=['POST'])
@@ -378,8 +394,8 @@ def edit_week():
     """手动录入/编辑任意一周的排班（用于补录历史数据）"""
     week_start = request.args.get('week')
     if not week_start:
-        # 默认上一周
-        week_start = (this_monday() - timedelta(weeks=1)).isoformat()
+        # 默认本周
+        week_start = this_monday().isoformat()
     try:
         mon = date.fromisoformat(week_start)
     except ValueError:
@@ -397,10 +413,10 @@ def edit_week():
         ).fetchall()
     existing = {r['day']: dict(r) for r in rows}
 
-    # 生成最近16周供选择
+    # 生成最近16周供选择（含本周）
     today_mon = this_monday()
     week_options = []
-    for i in range(1, 17):
+    for i in range(0, 17):
         m = today_mon - timedelta(weeks=i)
         week_options.append({'value': m.isoformat(), 'label': week_label(m)})
 
